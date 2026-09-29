@@ -1,0 +1,114 @@
+---
+title: "L45_midprocessing"
+author: "Helen Horkan"
+date: '2023-07-13'
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Reading in Packages
+```{r}
+install.packages("/Library/Frameworks/R.framework/Versions/4.2-arm64/Resources/library/edgeR_3.40.1.tgz", repos = NULL, type="source")
+install.packages("/Library/Frameworks/R.framework/Versions/4.2-arm64/Resources/library/scuttle_1.8.3.tgz", repos = NULL, type="source")
+if (!require("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
+BiocManager::install("DropletUtils")
+install.packages("Seurat")
+install.packages("tidyverse")
+install.packages("sleepwalk")
+install.packages("SCINA")
+install.packages("dplyr")
+install.packages("Matrix")
+install.packages("readxl")
+install.packages("RColorBrewer")
+install.packages("ggplot2")
+install.packages("SeuratDisk")
+install.packages("data.table")
+library(Seurat)
+library(tidyverse)
+library(sleepwalk)
+library(SCINA)
+library(dplyr)
+library(Matrix)
+library(readxl)
+library(RColorBrewer)
+library(ggplot2)
+library(SeuratDisk)
+library(data.table)
+library(edgeR)
+library(DropletUtils)
+library(scuttle)
+theme_set(theme_bw(base_size = 14))
+```
+
+
+## Importing Data
+```{r}
+
+L42_1.data <- read.table(file="./L42_1/L42_1_final_matrix.txt.gz", header = TRUE, row.name = 1, colClasses = c("character", rep("numeric")))
+L42_2.data <- read.table(file="./L42_2/L42_2_final_matrix.txt.gz", header = TRUE, row.name = 1, colClasses = c("character", rep("numeric")))
+L42_3.data <- read.table(file="./L42_3/L42_3_final_matrix.txt.gz", header = TRUE, row.name = 1, colClasses = c("character", rep("numeric")))
+L42_4.data <- read.table(file="./L42_4/L42_4_final_matrix.txt.gz", header = TRUE, row.name = 1, colClasses = c("character", rep("numeric")))
+
+
+L42_1 <- CreateSeuratObject(counts = L42_1.data, project = "IR", min.cells = 1, min.features = 50)
+L42_2 <- CreateSeuratObject(counts = L42_2.data, project = "IR", min.cells = 1, min.features = 50)
+L42_3 <- CreateSeuratObject(counts = L42_3.data, project = "IR", min.cells = 1, min.features = 50)
+L42_4 <- CreateSeuratObject(counts = L42_4.data, project = "IR", min.cells = 1, min.features = 50)
+
+```
+
+## Normalize Data
+```{r}
+
+L42_1 <- NormalizeData(L42_1, normalization.method = "LogNormalize", scale.factor = 10000)
+L42_2 <- NormalizeData(L42_2, normalization.method = "LogNormalize", scale.factor = 10000)
+L42_3 <- NormalizeData(L42_3, normalization.method = "LogNormalize", scale.factor = 10000)
+L42_4 <- NormalizeData(L42_4, normalization.method = "LogNormalize", scale.factor = 10000)
+
+```
+
+## Rename Libs 
+
+```{r}
+ir_lib_42_1 <- L42_1
+ir_lib_42_2 <- L42_2
+ir_lib_42_3 <- L42_3
+ir_lib_42_4 <- L42_4
+
+```
+
+## Merge Sublibs
+```{r}
+
+Data1 <- merge(ir_lib_42_1, y = c(ir_lib_42_2, ir_lib_42_3, ir_lib_42_4), add.cell.ids = c("ir_lib_42_1", "ir_lib_42_2", "ir_lib_42_3", "ir_lib_42_4"), project = "IR_together", merge.data = FALSE)
+
+write10xCounts(x = Data1@assays$RNA@counts, version="3", path = "./IR_only")
+
+```
+
+## Read in Atlas Data
+```{r}
+atlas_matrix <- ReadMtx(
+  mtx = "Cellenics/Atlas_data/atlas.mtx.gz", features = "Cellenics/Atlas_data/features.tsv.gz",
+  cells = "Cellenics/Atlas_data/barcodes.tsv.gz"
+)
+atlas <- CreateSeuratObject(counts = atlas_matrix)
+
+Data2 <- merge(L42_1, y = c(L42_2, L42_3, L42_4, atlas), add.cell.ids = c("L42_1", "L42_2", "L42_3", "L42_4", "atlas"), project = "IR_atlas", merge.data = FALSE)
+
+write10xCounts(x = Data2@assays$RNA@counts, version="3", path = "./IR_atlas")
+
+Data3 <- Data1 <- merge(ir_lib_42_1, y = c(ir_lib_42_2, ir_lib_42_3, ir_lib_42_4, atlas), add.cell.ids = c("ir_lib_42_1", "ir_lib_42_2", "ir_lib_42_3", "ir_lib_42_4", "atlas"), project = "IR_atlasnew", merge.data = FALSE)
+
+
+
+
+write10xCounts(x = Data3@assays$RNA@counts, version="3", path = "./IR_atlasnew")
+
+```
+
+
