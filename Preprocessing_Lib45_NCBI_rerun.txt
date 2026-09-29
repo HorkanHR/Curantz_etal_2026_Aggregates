@@ -1,0 +1,289 @@
+
+
+% env /usr/bin/arch -x86_64 /bin/zsh --login
+% arch
+x86_64
+
+export JAVA_HOME=$(/usr/libexec/java_home -v 13.0.2)
+
+
+A . QUALITY CHECK
+
+mkdir QC_cleanup
+
+cd QC_cleanup
+
+mkdir fastQCshallow
+mkdir fastQCdeep
+
+cd fastQC
+
+fastqc /Users/helenhorkan/SPLiT/split_wd/Lib45_preprocessing/raw/L45* -o .&
+
+
+
+-
+
+B. TRIMMING
+
+Read 1(60) and 2(94):
+
+cutadapt -j 8 -m 60 -b AGATCGGAAGAG -o L45_1_R1_shallow_trim.fq.gz /Users/helenhorkan/SPLiT/split_wd/Lib45_preprocessing/raw/L45_1_shallow_R1.fq.gz &
+cutadapt -j 8 -m 60 -b AGATCGGAAGAG -o L45_2_R1_shallow_trim.fq.gz /Users/helenhorkan/SPLiT/split_wd/Lib45_preprocessing/raw/L45_2_shallow_R1.fq.gz &
+cutadapt -j 8 -m 60 -b AGATCGGAAGAG -o L45_1_R1_deep_A_trim.fq.gz /Users/helenhorkan/SPLiT/split_wd/Lib45_preprocessing/raw/L45_1_deep_A_R1.fq.gz &
+cutadapt -j 8 -m 60 -b AGATCGGAAGAG -o L45_1_R1_deep_B_trim.fq.gz /Users/helenhorkan/SPLiT/split_wd/Lib45_preprocessing/raw/L45_1_deep_B_R1.fq.gz &
+cutadapt -j 8 -m 60 -b AGATCGGAAGAG -o L45_2_R1_deep_A_trim.fq.gz /Users/helenhorkan/SPLiT/split_wd/Lib45_preprocessing/raw/L45_2_deep_A_R1.fq.gz &
+cutadapt -j 8 -m 60 -b AGATCGGAAGAG -o L45_2_R1_deep_B_trim.fq.gz /Users/helenhorkan/SPLiT/split_wd/Lib45_preprocessing/raw/L45_2_deep_B_R1.fq.gz &
+cutadapt -j 8 -m 94 --trim-n -b CTGTCTCTTATA -o L45_1_R2_shallow_trim.fq.gz /Users/helenhorkan/SPLiT/split_wd/Lib45_preprocessing/raw/L45_1_shallow_R2.fq.gz &
+cutadapt -j 8 -m 94 --trim-n -b CTGTCTCTTATA -o L45_2_R2_shallow_trim.fq.gz /Users/helenhorkan/SPLiT/split_wd/Lib45_preprocessing/raw/L45_2_shallow_R2.fq.gz &
+cutadapt -j 8 -m 94 --trim-n -b CTGTCTCTTATA -o L45_1_R2_deep_A_trim.fq.gz /Users/helenhorkan/SPLiT/split_wd/Lib45_preprocessing/raw/L45_1_deep_A_R2.fq.gz &
+cutadapt -j 8 -m 94 --trim-n -b CTGTCTCTTATA -o L45_1_R2_deep_B_trim.fq.gz /Users/helenhorkan/SPLiT/split_wd/Lib45_preprocessing/raw/L45_1_deep_B_R2.fq.gz &
+cutadapt -j 8 -m 94 --trim-n -b CTGTCTCTTATA -o L45_2_R2_deep_A_trim.fq.gz /Users/helenhorkan/SPLiT/split_wd/Lib45_preprocessing/raw/L45_2_deep_A_R2.fq.gz &
+cutadapt -j 8 -m 94 --trim-n -b CTGTCTCTTATA -o L45_2_R2_deep_B_trim.fq.gz /Users/helenhorkan/SPLiT/split_wd/Lib45_preprocessing/raw/L45_2_deep_B_R2.fq.gz &
+
+
+Unzip trimmed files:
+
+gunzip -d L45* &
+
+
+Cut R2 after 100bp:
+
+cut -c 1-100 <L45_1_R2_shallow_trim.fq> L45_1_R2_shallow_cut.fq &
+cut -c 1-100 <L45_2_R2_shallow_trim.fq> L45_2_R2_shallow_cut.fq &
+cut -c 1-100 <L45_1_R2_deep_A_trim.fq> L45_1_R2_deep_A_cut.fq &
+cut -c 1-100 <L45_1_R2_deep_B_trim.fq> L45_1_R2_deep_B_cut.fq &
+cut -c 1-100 <L45_2_R2_deep_A_trim.fq> L45_2_R2_deep_A_cut.fq &
+cut -c 1-100 <L45_2_R2_deep_B_trim.fq> L45_2_R2_deep_B_cut.fq &
+
+-
+
+C . DEPHASING
+
+cat L45_1_R2_shallow_cut.fq | grep -B1 -A2 "ATTCG..............$" > L45_1_R2_shallow_dephased.fq
+cat L45_2_R2_shallow_cut.fq | grep -B1 -A2 "ATTCG..............$" > L45_2_R2_shallow_dephased.fq
+cat L45_1_R2_deep_A_cut.fq | grep -B1 -A2 "ATTCG..............$" > L45_1_R2_deep_A_dephased.fq
+cat L45_1_R2_deep_B_cut.fq | grep -B1 -A2 "ATTCG..............$" > L45_1_R2_deep_B_dephased.fq
+cat L45_2_R2_deep_A_cut.fq | grep -B1 -A2 "ATTCG..............$" > L45_2_R2_deep_A_dephased.fq
+cat L45_2_R2_deep_B_cut.fq | grep -B1 -A2 "ATTCG..............$" > L45_2_R2_deep_B_dephased.fq
+
+-
+
+D . MAKEPAIRS
+
+#move pairfq_lite to wd
+
+chmod +x pairfq_lite
+./pairfq_lite makepairs -f L45_1_R1_shallow_trim.fq -r L45_1_R2_shallow_dephased.fq -fp L45_1_R1_shallow_pair -rp L45_1_R2_shallow_pair -fs L45_1_R1_shallow_single -rs L45_1_R2_shallow_single
+
+chmod +x pairfq_lite
+./pairfq_lite makepairs -f L45_2_R1_shallow_trim.fq -r L45_2_R2_shallow_dephased.fq -fp L45_2_R1_shallow_pair -rp L45_2_R2_shallow_pair -fs L45_2_R1_shallow_single -rs L45_2_R2_shallow_single
+
+chmod +x pairfq_lite
+./pairfq_lite makepairs -f L45_1_R1_deep_A_trim.fq -r L45_1_R2_deep_A_dephased.fq -fp L45_1_R1_deep_A_pair -rp L45_1_R2_deep_A_pair -fs L45_1_R1_deep_A_single -rs L45_1_R2_deep_A_single
+
+chmod +x pairfq_lite
+./pairfq_lite makepairs -f L45_1_R1_deep_B_trim.fq -r L45_1_R2_deep_B_dephased.fq -fp L45_1_R1_deep_B_pair -rp L45_1_R2_deep_B_pair -fs L45_1_R1_deep_B_single -rs L45_1_R2_deep_B_single
+
+chmod +x pairfq_lite
+./pairfq_lite makepairs -f L45_2_R1_deep_A_trim.fq -r L45_2_R2_deep_A_dephased.fq -fp L45_2_R1_deep_A_pair -rp L45_2_R2_deep_A_pair -fs L45_2_R1_deep_A_single -rs L45_2_R2_deep_A_single
+
+chmod +x pairfq_lite
+./pairfq_lite makepairs -f L45_2_R1_deep_B_trim.fq -r L45_2_R2_deep_B_dephased.fq -fp L45_2_R1_deep_B_pair -rp L45_2_R2_deep_B_pair -fs L45_2_R1_deep_B_single -rs L45_2_R2_deep_B_single
+
+
+Compress pairs:
+
+gzip ./*pair &
+rm ./*trim*
+rm ./*dephased*
+rm ./*cut*
+
+
+--
+
+
+ALIGNMENT
+
+
+Fastq to Sam:
+
+picard FastqToSam F1= ./L45_1_R1_shallow_pair.gz F2= ./L45_1_R2_shallow_pair.gz O=./L45_1_shallow.bam SM=L1 TMP_DIR=./tmp &
+picard FastqToSam F1= ./L45_2_R1_shallow_pair.gz F2= ./L45_2_R2_shallow_pair.gz O=./L45_2_shallow.bam SM=L2 TMP_DIR=./tmp &
+picard FastqToSam F1= ./L45_1_R1_deep_A_pair.gz F2= ./L45_1_R2_deep_A_pair.gz O=./L45_1_deep_A.bam SM=L1 TMP_DIR=./tmp &
+picard FastqToSam F1= ./L45_2_R1_deep_A_pair.gz F2= ./L45_2_R2_deep_A_pair.gz O=./L45_2_deep_A.bam SM=L2 TMP_DIR=./tmp &
+picard FastqToSam F1= ./L45_1_R1_deep_B_pair.gz F2= ./L45_1_R2_deep_B_pair.gz O=./L45_1_deep_B.bam SM=L1 TMP_DIR=./tmp &
+picard FastqToSam F1= ./L45_2_R1_deep_B_pair.gz F2= ./L45_2_R2_deep_B_pair.gz O=./L45_2_deep_B.bam SM=L2 TMP_DIR=./tmp &
+
+
+Reads Count:
+
+samtools view -c L45_1_shallow.bam  &
+samtools view -c L45_2_shallow.bam  &
+samtools view -c L45_1_deep_A.bam  &
+samtools view -c L45_2_deep_A.bam  &
+samtools view -c L45_1_deep_B.bam   &
+samtools view -c L45_2_deep_B.bam  &
+
+
+
+Move all into their own folders 
+
+--
+
+Generate a genome index with STAR
+
+--
+
+
+SPLiT-seq TOOLBOX
+
+
+
+% env /usr/bin/arch -x86_64 /bin/zsh --login
+% arch
+x86_64
+
+export JAVA_HOME=$(/usr/libexec/java_home -v 13.0.2)
+
+/Users/helenhorkan/SPLiT/split_wd/utils/splitseq_toolbox/Split-seq_pipeline.sh -g /Users/helenhorkan/SPLiT/split_wd/HSymV2.1_reference/star_index -r /Users/helenhorkan/SPLiT/split_wd/HSymV2.1_reference/HSymV2.1.fasta -n 25000 L45_1_shallow.bam &
+
+/Users/helenhorkan/SPLiT/split_wd/utils/splitseq_toolbox/Split-seq_pipeline.sh -g /Users/helenhorkan/SPLiT/split_wd/HSymV2.1_reference/star_index -r /Users/helenhorkan/SPLiT/split_wd/HSymV2.1_reference/HSymV2.1.fasta -n 25000 L45_2_shallow.bam &
+
+/Users/helenhorkan/SPLiT/split_wd/utils/splitseq_toolbox/Split-seq_pipeline.sh -g /Users/helenhorkan/SPLiT/split_wd/HSymV2.1_reference/star_index -r /Users/helenhorkan/SPLiT/split_wd/HSymV2.1_reference/HSymV2.1.fasta -n 25000 L45_1_deep_A.bam &
+
+/Users/helenhorkan/SPLiT/split_wd/utils/splitseq_toolbox/Split-seq_pipeline.sh -g /Users/helenhorkan/SPLiT/split_wd/HSymV2.1_reference/star_index -r /Users/helenhorkan/SPLiT/split_wd/HSymV2.1_reference/HSymV2.1.fasta -n 25000 L45_1_deep_B.bam &
+
+/Users/helenhorkan/SPLiT/split_wd/utils/splitseq_toolbox/Split-seq_pipeline.sh -g /Users/helenhorkan/SPLiT/split_wd/HSymV2.1_reference/star_index -r /Users/helenhorkan/SPLiT/split_wd/HSymV2.1_reference/HSymV2.1.fasta -n 25000 L45_2_deep_A.bam &
+
+/Users/helenhorkan/SPLiT/split_wd/utils/splitseq_toolbox/Split-seq_pipeline.sh -g /Users/helenhorkan/SPLiT/split_wd/HSymV2.1_reference/star_index -r /Users/helenhorkan/SPLiT/split_wd/HSymV2.1_reference/HSymV2.1.fasta -n 25000 L45_2_deep_B.bam &
+
+--
+
+
+MERGING
+
+samtools merge L45_1_merged.bam ./L45_1_shallow_gft.bam ./L45_1_deep_A_gft.bam ./L45_1_deep_B_gft.bam &
+samtools merge L45_2_merged.bam ./L45_2_shallow_gft.bam ./L45_2_deep_A_gft.bam ./L45_2_deep_B_gft.bam &
+
+
+Count coding, intronic, intergenic, UTR region:
+
+samtools view -c L45_1_merged.bam &
+
+samtools view -c L45_2_merged.bam &
+
+L45_1 = 39500648
+L45_2 = 36975288
+
+
+samtools view L45_1_merged.bam | wc -l &
+
+samtools view L45_1_merged.bam | grep "CODING" | wc -l &
+
+samtools view L45_1_merged.bam | grep "INTRONIC" | wc -l &
+
+samtools view L45_1_merged.bam | grep "INTERGENIC" | wc -l &
+
+samtools view L45_1_merged.bam | grep "UTR" | wc -l &
+
+samtools view L45_1_merged.bam | grep "CODING,UTR" | wc -l &
+
+
+TOTAL: 39500648
+CODING: 9905125
+INTRONIC: 2961855
+INTERGENIC: 3059575
+UTR: 1394423
+CODING,UTR: 870331
+
+samtools view L45_2_merged.bam | wc -l &
+
+samtools view L45_2_merged.bam | grep "CODING" | wc -l &
+
+samtools view L45_2_merged.bam | grep "INTRONIC" | wc -l &
+
+samtools view L45_2_merged.bam | grep "INTERGENIC" | wc -l &
+
+samtools view L45_2_merged.bam | grep "UTR" | wc -l &
+
+samtools view L45_2_merged.bam | grep "CODING,UTR" | wc -l &
+
+
+TOTAL: 36975288
+CODING: 10352959
+INTRONIC: 3084009
+INTERGENIC: 3278692
+UTR: 1441032
+CODING,UTR: 905802
+
+
+
+--
+
+
+MATRIX
+
+DigitalExpression INPUT=L45_1_merged.bam OUTPUT=L45_1_G50_matrix.txt.gz SUMMARY=L45_1_G50__summary.txt LOCUS_FUNCTION_LIST=INTRONIC READ_MQ=0 EDIT_DISTANCE=1 MIN_NUM_GENES_PER_CELL=50 TMP_DIR=./tmpC &
+DigitalExpression INPUT=L45_2_merged.bam OUTPUT=L45_2_G50_matrix.txt.gz SUMMARY=L45_2_G50__summary.txt LOCUS_FUNCTION_LIST=INTRONIC READ_MQ=0 EDIT_DISTANCE=1 MIN_NUM_GENES_PER_CELL=50 TMP_DIR=./tmpC &
+
+--
+
+
+EVALUATING DATA
+
+a. N OF CELLS IN THE MATRIX
+
+cat L45_1_G50__summary.txt | sed '1,7d' | wc -l
+cat L45_2_G50__summary.txt | sed '1,7d' | wc -l
+
+L45_1: 808
+L45_2: 431
+
+rerun:
+
+L45_1: 2166
+L45_2: 1431
+
+
+
+b. UMI DUPLICATION
+
+Undeduplicated (duplicated) UMIs in the cells included in the cutoff:
+
+cat L45_1_G50__summary.txt | sed '1,7d' | awk '$4 > 9' | awk '{s+=$2}END{print s}'
+cat L45_2_G50__summary.txt | sed '1,7d' | awk '$4 > 9' | awk '{s+=$2}END{print s}'
+
+
+rerun:
+
+L45_1= 3344976
+L45_2= 2731430
+
+
+Deduplicated (unique) UMIs in the cells included in the cutoff:
+
+cat L45_1_G50__summary.txt | sed '1,7d' | awk '$4 > 9' | awk '{s+=$3}END{print s}'
+cat L45_2_G50__summary.txt | sed '1,7d' | awk '$4 > 9' | awk '{s+=$3}END{print s}'
+
+
+rerun:
+
+L45_1= 133005
+L45_2= 83007
+
+
+UMI duplication rate (Undeduplicated/deduplicated):
+
+
+rerun:
+
+L45_1= 3344976/133005 = 25.15
+L45_2= 2731430/83007 = 33.00
+
+
+
+c. ELBOW PLOTS
+
+BamTagHistogram I= L45_1_merged.bam O= L45_1_merged_elbow.tsv FILTER_PCR_DUPLICATES=true READ_MQ=0 TAG=XC &
+BamTagHistogram I= L45_2_merged.bam O= L45_2_merged_elbow.tsv FILTER_PCR_DUPLICATES=true READ_MQ=0 TAG=XC &
